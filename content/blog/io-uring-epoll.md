@@ -55,7 +55,7 @@ Worker 방식은 **쿼리를 실행하는 Backend 대신 별도 I/O Worker 프�
 
 Backend는 읽어야 할 파일과 위치, 데이터를 담을 버퍼 등의 정보를 준비하고 공유 메모리의 요청 큐에 작업을 넣는다. Worker는 큐에서 작업을 꺼내 일반적인 동기 I/O 시스템 콜을 실행한다. 읽기가 끝나면 공유 버퍼의 완료 상태를 갱신하고, 해당 I/O를 기다리던 프로세스를 깨운다 [\[3\]](#ref-3).
 
-![Backend가 공유 큐에 요청을 넣고 I/O Worker가 읽기를 완료하는 과정](/assets/images/io-uring-epoll/worker.svg)
+<img class="mermaid-diagram" src="/assets/images/io-uring-epoll/worker.svg" alt="Backend가 공유 큐에 요청을 넣고 I/O Worker가 읽기를 완료하는 과정">
 
 예를 들어 이미 읽어둔 페이지를 처리하는 동안 Worker가 뒤에 필요한 페이지를 읽어올 수 있다. 물론 다음에 처리할 페이지가 아직 준비되지 않았다면 Backend도 그때는 기다려야 한다 [\[3\]](#ref-3).
 
@@ -65,7 +65,7 @@ Backend는 읽어야 할 파일과 위치, 데이터를 담을 버퍼 등의 정
 
 io_uring 방식에서는 **Backend가 PostgreSQL의 I/O Worker를 거치지 않고 커널에 읽기 요청을 제출한다**. PostgreSQL 18 구현은 Backend별로 io_uring 인스턴스를 두며, SQ에 요청을 준비한 뒤 제출하고 CQ에서 완료 결과를 회수한다 [\[4\]](#ref-4).
 
-![Backend가 SQ에 읽기 요청을 제출하고 CQ에서 결과를 회수하는 과정](/assets/images/io-uring-epoll/uring.svg)
+<img class="mermaid-diagram" src="/assets/images/io-uring-epoll/uring.svg" alt="Backend가 SQ에 읽기 요청을 제출하고 CQ에서 결과를 회수하는 과정">
 
 앞서 epoll과 비교한 차이가 여기서 드러난다. 읽을 준비가 됐다는 알림만 받는 것이 아니라, 지정한 버퍼로 데이터를 읽는 작업 자체를 요청한다. CQ에 들어오는 CQE는 데이터 본문이 아니라 읽은 바이트 수나 오류 같은 **작업의 완료 결과**이다. 실제 데이터는 요청할 때 지정한 버퍼에 들어간다 [\[4\]](#ref-4).
 
